@@ -1,0 +1,44 @@
+<!-- LOVABLE:BEGIN -->
+> [!IMPORTANT]
+> This project is connected to [Lovable](https://lovable.dev). Avoid rewriting
+> published git history — force pushing, or rebasing/amending/squashing commits
+> that are already pushed — as it rewrites history on Lovable's side and the
+> user will likely lose their project history.
+>
+> Commits you push to the connected branch sync back to Lovable and show up in
+> the editor, so keep the branch in a working state.
+
+## What Lovable manages
+
+Rules outside this block are the project's own. Change the pieces below in
+Lovable, not by hand. With the [Lovable MCP](https://mcp.lovable.dev)
+connected, `send_message` asks Lovable to do it; otherwise ask the user to
+use the editor.
+
+- **Database.** Do not add or edit `supabase/migrations/` or `drizzle/`.
+  Ask Lovable to change the schema.
+- **Generated files.** Do not edit a file whose header says it is automatically
+  generated.
+- **AI gateway.** Keep model calls on Lovable's gateway, and keep
+  `LOVABLE_API_KEY` out of browser code.
+- **Connectors.** Lovable provides native connectors. `list_connectors` shows
+  which are enabled; `add_connector` only returns the dashboard link. When a
+  connector is enabled, calls go through the connector gateway and need
+  `LOVABLE_API_KEY`. When Lovable does not provide one, users can bring their
+  own key and store it in Secrets.
+- **Secrets.** Lovable manages them. Do not put secret values in the repo.
+<!-- LOVABLE:END -->
+
+## NeuroRoute
+- Routing logic lives in pure TS at src/lib/neuroroute/engine.ts (no React/three); UI only renders its results. Why: testable, shared by landing benchmark and playground.
+- The playground and landing benchmark use the local simulation engine (no LLM). The real-model path is src/lib/neuroroute/real.ts, served by src/lib/real-relay.server.ts at /api/route (Groq, key server-side only, with timeouts, retries, rate limit, response cache and a daily spend cap). The Copilot uses it when GROQ_API_KEY is set and otherwise runs in an honest local mode that never invents answers. Why: keep simulated and measured numbers clearly separate.
+- Never present simulated figures as measured. Claims in the README come from docs/real-benchmark.md (measured) or are labelled simulation. Why: fabricated results are grounds for disqualification.
+- 3D hero scene (R3F) is React.lazy behind <ClientOnly>. Why: three.js must not run during SSR.
+- Tier routing rules are covered by src/test/neuroroute.test.ts; update it when thresholds change.
+- Live data tools live in src/lib/live-apis.ts and call only keyless, CORS-enabled public APIs (from the browser, and from the server in real mode) (Open-Meteo, ExchangeRate-API, Wikipedia, CoinGecko, Hacker News). Why: no backend or secrets needed; restcountries/frankfurter dropped because they redirect without CORS.
+- Input security (redaction, payload blocking, rate limit) is pure TS in src/lib/neuroroute/security.ts, tested in src/test/security.test.ts; HTTP security headers are added in src/server.ts. Why: one shared layer for playground and /security demo.
+- Landing "Live routing" 3D scene (src/components/neuro/RoutingScene.tsx) is lazy + ClientOnly; lane packet periods mirror the brief's 120 ms / 600 ms / 2.5 s tiers. Why: visualises the required architecture directly.
+- Document extraction stays in browser-invoked dynamic imports; pure document helpers scan full extracted text and return source excerpts without executing uploaded code. Why: real document context without a server or unsafe execution.
+- Voice input/output uses browser speech recognition and synthesis with permission and compatibility states; transcribed speech routes as text. Why: avoid claiming a model-based audio processor ran when the browser provided the transcript.
+- Cache keys include modality and document contents, and comparisons are labelled simulation estimates. Why: avoid cross-input cache collisions and misleading benchmark claims.
+- Before pushing: run `npm run lint`, `npm test` and `npx tsc --noEmit`. Cache, spend counter and usage stats are in server memory (reset on restart).
